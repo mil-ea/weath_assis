@@ -30,4 +30,23 @@ class WeatherAssistant:
         with open(self.cache_file, "w") as f:
             json.dump(self.cache, f, indent=2)
     
+    def get_location_coords(self, location_name):
+        """Получение координат по названию места"""
+        if location_name in self.cache.get("locations", {}):
+            return self.cache["locations"][location_name]
+        
+        location = self.geolocator.geocode(location_name)
+        if not location:
+            raise ValueError(f"Место '{location_name}' не найдено")
+        
+        coords = (location.latitude, location.longitude)
+        
+        # Кэшируем результат
+        if "locations" not in self.cache:
+            self.cache["locations"] = {}
+        self.cache["locations"][location_name] = coords
+        self.save_cache()
+        
+        return coords
+
     
