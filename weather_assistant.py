@@ -346,3 +346,62 @@ class WeatherAssistant:
         
         plt.tight_layout()
         plt.show()
+
+
+# Пример использования
+if __name__ == "__main__":
+    # Замените YOUR_API_KEY на реальный ключ OpenWeatherMap
+    api_key = "YOUR_API_KEY"
+    
+    # Инициализация погодного ассистента
+    assistant = WeatherAssistant(api_key)
+    
+    # Получение текущей погоды
+    location = "Москва"
+    current_weather = assistant.get_current_weather(location)
+    
+    print(f"\nТекущая погода в {location}:")
+    print(f"Температура: {current_weather['temperature']}°C (ощущается как {current_weather['feels_like']}°C)")
+    print(f"Погодные условия: {current_weather['weather']}")
+    print(f"Влажность: {current_weather['humidity']}%")
+    print(f"Ветер: {current_weather['wind_speed']} м/с, направление: {current_weather['wind_direction']}")
+    print(f"Рассвет: {current_weather['sunrise']}, Закат: {current_weather['sunset']}")
+    
+    # Получение прогноза
+    forecast = assistant.get_weather_forecast(location, days=5)
+    print("\nПрогноз на 5 дней:")
+    for date, data in forecast.items():
+        print(f"\n{date}:")
+        print(f"  Мин: {data['min_temp']:.1f}°C, Макс: {data['max_temp']:.1f}°C")
+        print(f"  Погода: {data['main_condition']}")
+        print("  Почасовой прогноз:")
+        for time, hour_data in data['hours'].items():
+            if int(time.split(':')[0]) % 3 == 0:  # Показываем каждые 3 часа
+                print(f"    {time}: {hour_data['temp']}°C, {hour_data['weather']}")
+    
+    # Визуализация прогноза
+    assistant.plot_forecast(forecast)
+    
+    # Анализ исторических данных
+    historical = assistant.get_historical_weather(location, "2022-01-01", "2022-12-31")
+    if historical:
+        print(f"\nИсторические данные за 2022 год:")
+        # Выводим по одному дню в месяц
+        for month in range(1, 13):
+            date_key = f"2022-{month:02d}-15"
+            if date_key in historical:
+                data = historical[date_key]
+                print(f"  {date_key}: Макс {data['max_temp']}°C, Мин {data['min_temp']}°C, Осадки {data['precipitation']}мм")
+    
+    # Анализ тенденций
+    trends = assistant.analyze_weather_trends(location, years=5)
+    if trends:
+        temp_change = trends["yearly_change"]["max_temp"]
+        precip_change = trends["precipitation_change"]
+        
+        print("\nАнализ температурных тенденций за 5 лет:")
+        print(f"  Изменение средней максимальной температуры: {temp_change['change']:.2f}°C ({temp_change['percent_change']:.1f}%)")
+        print(f"  Изменение количества осадков: {precip_change['change']:.2f}мм ({precip_change['percent_change']:.1f}%)")
+        
+        # Визуализация тенденций
+        assistant.plot_historical_trends(trends, location)  
