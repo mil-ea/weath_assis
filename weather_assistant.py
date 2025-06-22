@@ -104,3 +104,83 @@ class WeatherAssistant:
         
         return weather_data
     
+    def get_weather_forecast(self, location_name, days=5):
+        """Получение прогноза погоды"""
+        cache_key = f"forecast_{location_name}_{days}"
+        if cache_key in self.cache:
+            cached_data = self.cache[cache_key]
+            if datetime.now() - datetime.fromisoformat(cached_data["timestamp"]) < timedelta(hours=1):
+                return cached_data["data"]
+        
+        # Получение координат
+        lat, lon = self.get_location_coords(location_name)
+        
+        # Запрос к API
+        url = f"https://api.openweathermap.org/data/2.5/forecast?lat={lat}&lon={lon}&appid={self.api_key}&units=metric&lang=ru&cnt={days*8}"
+        response = requests.get(url)
+        data = response.json()
+        
+        if response.status_code != 200:
+            raise Exception(f"Ошибка API: {data.get('message', 'Неизвестная ошибка')}")
+        
+        # Обработка данных
+        timezone = self.get_timezone(lat, lon)
+        local_tz = pytz.timezone(timezone)
+        
+        # Группировка по дням
+        daily_data = {}
+        for item in data["list"]:
+            dt = datetime.fromtimestamp(item["dt"], tz=local_tz)
+            date_str = dt.strftime("%Y-%m-%d")
+            time_str = dt.strftime("%H:%M")
+            
+            if date_str not in daily_data:
+                daily_data[date_str] = {
+                    "min_temp": float('inf'),
+                    "max_temp": float('-inf'),
+                    "conditions": [],
+                    "hours": {}
+                }
+            
+            temp = item["main"]["temp"]
+            if temp < daily_data[date_str]["min_temp"]:
+                daily_data[date_str]["min_temp"] = temp
+            if temp > daily_data[date_str]["max_temp"]:
+                daily_data[date_str]["max_temp"] = temp
+            
+            condition = {
+                "time": time_str,
+                "temp": temp,
+                "feels_like": item["main"]["feels_like"],
+                "humidity": item["main"]["humidity"],
+                "weather": item["weather"][0]["description"].capitalize(),
+                "icon": item["weather"][0]["icon"],
+                "wind_speed": item["wind"]["speed"]
+            }
+            
+            daily_data[date_str]["conditions"].append(item["weather"][0]["description"])
+            daily_data[date_str]["hours"][time_str] = condition
+        
+        # Определение преобладающего состояния для дня
+        for date, day_data in daily_data.items():
+            if day_data["conditions"]:
+                # Находим наиболее частое состояние
+                weather_counter = {}
+                for condition in day_data["conditions"]:
+                    weather_counter[condition] = weather_counter.get(condition, 0) + 1
+                main_condition = max(weather_counter, key=weather_counter.get)
+                day_data["main_condition"] = main_condition
+            else:
+                day_data["main_condition"] = "Неизвестно"
+            
+            del day_data["conditions"]
+        
+        # Сохранение в кэш
+        self.cache[cache_key] = {
+            "timestamp": datetime.now().isoformat(),
+            "data": daily_data
+        }
+        self.save_cache()
+        
+        return daily_data
+    
