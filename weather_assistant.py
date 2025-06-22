@@ -18,3 +18,10 @@ class WeatherAssistant:
         self.cache = {}
         self.load_cache()
         
+        
+    def load_cache(self):
+        """Загрузка кэша из файла"""
+        if os.path.exists(self.cache_file):
+            with open(self.cache_file) as f:
+                self.cache = json.load(f)
+    
