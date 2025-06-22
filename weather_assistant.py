@@ -24,4 +24,10 @@ class WeatherAssistant:
         if os.path.exists(self.cache_file):
             with open(self.cache_file) as f:
                 self.cache = json.load(f)
+
+    def save_cache(self):
+        """Сохранение кэша в файл"""
+        with open(self.cache_file, "w") as f:
+            json.dump(self.cache, f, indent=2)
+    
     
