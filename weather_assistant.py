@@ -264,4 +264,12 @@ class WeatherAssistant:
         }
         
         return trends
+
+    def deg_to_direction(self, deg):
+        """Преобразование градусов в направление ветра"""
+        if deg is None:
+            return "Неизвестно"
+        directions = ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"]
+        index = round(deg / 45) % 8
+        return directions[index]
     
