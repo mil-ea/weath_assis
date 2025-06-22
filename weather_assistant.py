@@ -214,4 +214,54 @@ class WeatherAssistant:
         
         return historical_data
     
+    def analyze_weather_trends(self, location_name, years=5):
+        """Анализ погодных тенденций за несколько лет"""
+        end_date = datetime.now()
+        start_date = end_date - timedelta(days=365 * years)
+        
+        # Получение исторических данных
+        historical_data = self.get_historical_weather(
+            location_name,
+            start_date.strftime("%Y-%m-%d"),
+            end_date.strftime("%Y-%m-%d")
+        )
+        
+        if not historical_data:
+            return {}
+        
+        # Создание DataFrame для анализа
+        df = pd.DataFrame.from_dict(historical_data, orient="index")
+        df.index = pd.to_datetime(df.index)
+        
+        # Анализ тенденций
+        monthly_avg = df.resample('M').mean()
+        yearly_avg = df.resample('Y').mean()
+        
+        # Расчет изменений
+        trends = {
+            "monthly_avg": monthly_avg.to_dict(),
+            "yearly_avg": yearly_avg.to_dict(),
+            "yearly_change": {},
+            "precipitation_change": {}
+        }
+        
+        # Изменения по годам
+        for column in ["max_temp", "min_temp"]:
+            first_year = yearly_avg[column].iloc[0]
+            last_year = yearly_avg[column].iloc[-1]
+            trends["yearly_change"][column] = {
+                "change": last_year - first_year,
+                "percent_change": ((last_year - first_year) / first_year * 100) if first_year != 0 else 0
+            }
+        
+        # Анализ осадков
+        yearly_precipitation = df["precipitation"].resample('Y').sum()
+        first_year_precip = yearly_precipitation.iloc[0]
+        last_year_precip = yearly_precipitation.iloc[-1]
+        trends["precipitation_change"] = {
+            "change": last_year_precip - first_year_precip,
+            "percent_change": ((last_year_precip - first_year_precip) / first_year_precip * 100) if first_year_precip != 0 else 0
+        }
+        
+        return trends
     
