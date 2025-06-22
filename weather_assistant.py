@@ -54,3 +54,53 @@ class WeatherAssistant:
         tf = TimezoneFinder()
         return tf.timezone_at(lat=lat, lng=lon)
     
+    def get_current_weather(self, location_name):
+        """Получение текущей погоды"""
+        # Проверка кэша
+        cache_key = f"current_{location_name}"
+        if cache_key in self.cache:
+            cached_data = self.cache[cache_key]
+            if datetime.now() - datetime.fromisoformat(cached_data["timestamp"]) < timedelta(minutes=10):
+                return cached_data["data"]
+        
+        # Получение координат
+        lat, lon = self.get_location_coords(location_name)
+        
+        # Запрос к OpenWeatherMap API
+        url = f"https://api.openweathermap.org/data/2.5/weather?lat={lat}&lon={lon}&appid={self.api_key}&units=metric&lang=ru"
+        response = requests.get(url)
+        data = response.json()
+        
+        if response.status_code != 200:
+            raise Exception(f"Ошибка API: {data.get('message', 'Неизвестная ошибка')}")
+        
+        # Обработка данных
+        timezone = self.get_timezone(lat, lon)
+        local_tz = pytz.timezone(timezone)
+        current_time = datetime.now(local_tz)
+        
+        weather_data = {
+            "location": location_name,
+            "temperature": data["main"]["temp"],
+            "feels_like": data["main"]["feels_like"],
+            "humidity": data["main"]["humidity"],
+            "pressure": data["main"]["pressure"],
+            "wind_speed": data["wind"]["speed"],
+            "wind_direction": self.deg_to_direction(data["wind"].get("deg", 0)),
+            "weather": data["weather"][0]["description"].capitalize(),
+            "icon": data["weather"][0]["icon"],
+            "sunrise": datetime.fromtimestamp(data["sys"]["sunrise"], tz=local_tz).strftime("%H:%M"),
+            "sunset": datetime.fromtimestamp(data["sys"]["sunset"], tz=local_tz).strftime("%H:%M"),
+            "time": current_time.strftime("%Y-%m-%d %H:%M"),
+            "timezone": timezone
+        }
+        
+        # Сохранение в кэш
+        self.cache[cache_key] = {
+            "timestamp": datetime.now().isoformat(),
+            "data": weather_data
+        }
+        self.save_cache()
+        
+        return weather_data
+    
