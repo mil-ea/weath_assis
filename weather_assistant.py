@@ -49,4 +49,8 @@ class WeatherAssistant:
         
         return coords
 
+    def get_timezone(self, lat, lon):
+        """Получение временной зоны по координатам"""
+        tf = TimezoneFinder()
+        return tf.timezone_at(lat=lat, lng=lon)
     
