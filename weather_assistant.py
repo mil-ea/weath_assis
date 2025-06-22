@@ -273,3 +273,76 @@ class WeatherAssistant:
         index = round(deg / 45) % 8
         return directions[index]
     
+    def plot_forecast(self, forecast_data):
+        """Визуализация прогноза погоды"""
+        if not forecast_data:
+            print("Нет данных для визуализации")
+            return
+        
+        dates = sorted(forecast_data.keys())
+        min_temps = [forecast_data[date]["min_temp"] for date in dates]
+        max_temps = [forecast_data[date]["max_temp"] for date in dates]
+        conditions = [forecast_data[date]["main_condition"] for date in dates]
+        
+        plt.figure(figsize=(12, 6))
+        
+        # График температур
+        plt.plot(dates, max_temps, 'ro-', label='Макс. темп.')
+        plt.plot(dates, min_temps, 'bo-', label='Мин. темп.')
+        plt.fill_between(dates, min_temps, max_temps, color='lightblue', alpha=0.3)
+        
+        # Добавление подписей
+        for i, (date, cond) in enumerate(zip(dates, conditions)):
+            plt.annotate(cond, (date, max_temps[i]), textcoords="offset points", xytext=(0,10), 
+                         ha='center', fontsize=9, bbox=dict(boxstyle="round,pad=0.3", fc="white", alpha=0.7))
+        
+        plt.title('Прогноз погоды')
+        plt.xlabel('Дата')
+        plt.ylabel('Температура (°C)')
+        plt.legend()
+        plt.xticks(rotation=45)
+        plt.grid(True, linestyle='--', alpha=0.7)
+        plt.tight_layout()
+        plt.show()
+    
+    def plot_historical_trends(self, trends, location_name):
+        """Визуализация погодных тенденций"""
+        if not trends or "monthly_avg" not in trends:
+            print("Нет данных для визуализации")
+            return
+        
+        # Подготовка данных
+        monthly_avg = trends["monthly_avg"]
+        dates = sorted(monthly_avg["max_temp"].keys())
+        max_temps = [monthly_avg["max_temp"][d] for d in dates]
+        min_temps = [monthly_avg["min_temp"][d] for d in dates]
+        
+        # График месячных средних
+        plt.figure(figsize=(14, 8))
+        
+        plt.subplot(2, 1, 1)
+        plt.plot(dates, max_temps, 'r-', label='Средний максимум')
+        plt.plot(dates, min_temps, 'b-', label='Средний минимум')
+        plt.fill_between(dates, min_temps, max_temps, color='lightblue', alpha=0.3)
+        
+        plt.title(f'Исторические температурные тенденции ({location_name})')
+        plt.ylabel('Температура (°C)')
+        plt.legend()
+        plt.grid(True, linestyle='--', alpha=0.7)
+        plt.xticks(rotation=45)
+        
+        # График осадков
+        if "precipitation" in monthly_avg:
+            precip = [monthly_avg["precipitation"][d] for d in dates]
+            
+            plt.subplot(2, 1, 2)
+            plt.bar(dates, precip, color='blue', alpha=0.5, label='Осадки')
+            plt.title('Среднемесячные осадки')
+            plt.xlabel('Дата')
+            plt.ylabel('Осадки (мм)')
+            plt.legend()
+            plt.grid(True, linestyle='--', alpha=0.7)
+            plt.xticks(rotation=45)
+        
+        plt.tight_layout()
+        plt.show()
