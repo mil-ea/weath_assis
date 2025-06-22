@@ -183,4 +183,35 @@ class WeatherAssistant:
         self.save_cache()
         
         return daily_data
+
+    ude": lat,
+            "longitude": lon,
+            "start_date": start_date,
+            "end_date": end_date,
+            "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum",
+            "timezone": "auto"
+        }
+        
+        response = requests.get(url, params=params)
+        data = response.json()
+        
+        if "error" in data:
+            raise Exception(f"Ошибка API: {data['reason']}")
+        
+        # Обработка данных
+        historical_data = {}
+        for i in range(len(data["daily"]["time"])):
+            date = data["daily"]["time"][i]
+            historical_data[date] = {
+                "max_temp": data["daily"]["temperature_2m_max"][i],
+                "min_temp": data["daily"]["temperature_2m_min"][i],
+                "precipitation": data["daily"]["precipitation_sum"][i]
+            }
+        
+        # Сохранение в кэш
+        self.cache[cache_key] = historical_data
+        self.save_cache()
+        
+        return historical_data
+    
     
