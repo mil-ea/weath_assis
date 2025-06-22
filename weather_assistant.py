@@ -8,3 +8,13 @@ import pytz
 import os
 from geopy.geocoders import Nominatim
 from timezonefinder import TimezoneFinder
+
+
+class WeatherAssistant:
+    def __init__(self, api_key, cache_file="weather_cache.json"):
+        self.api_key = api_key
+        self.cache_file = cache_file
+        self.geolocator = Nominatim(user_agent="weather_assistant")
+        self.cache = {}
+        self.load_cache()
+        
